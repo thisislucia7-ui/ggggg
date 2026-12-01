@@ -97,10 +97,11 @@ function warmth(p){return Object.entries(p.wear||{}).reduce((a,[sl,id])=>a+(CLOT
 const feels=p=>indoorT()+warmth(p);
 
 // ---------- 睡眠與健康 ----------
-// awakeSince：最後一次睡飽的時間。熬夜（凌晨 2 點還醒著）→ 黑眼圈＋脾氣差；連續清醒 20 小時或補眠不滿 4 小時 → 病懨懨；連續 24 小時 → 昏倒
+// awakeSince：最後一次睡飽的時間。熬夜（凌晨 2 點還醒著）→ 黑眼圈＋脾氣差；連續清醒 20 小時或補眠不滿 4 小時 → 病懨懨；連續 30 小時 → 昏倒（送醫急救 95% 會救回來）
 S.pets.forEach(p=>{if(!p.awakeSince)p.awakeSince=Date.now()});
+const FAINT_H=30,RESCUE=.95;
 const awakeH=p=>p.asleep?0:(Date.now()-(p.awakeSince||Date.now()))/HOUR;
-function petStatus(p){if(p.asleep)return 'sleep';const h=awakeH(p);if(h>=24)return 'dying';if(p.sick||h>=20)return 'sick';if(p.tired||h>=18)return 'tired';return 'ok'}
+function petStatus(p){if(p.asleep)return 'sleep';const h=awakeH(p);if(h>=FAINT_H)return 'dying';if(p.sick||h>=20)return 'sick';if(p.tired||h>=18)return 'tired';return 'ok'}
 function wakeAtOf(p){const st=p.sleepStart,h=twHourOf(st);if(h>=8&&h<19)return st+4*HOUR;const n7=nextAt(7,st);return n7-st>=4*HOUR?Math.min(n7,st+9*HOUR):st+4*HOUR}
 function doWake(p,at,early){const slept=(at-p.sleepStart)/HOUR;p.asleep=false;delete p.sleepStart;
  if(BEH[p.id]?.act==='nap'){delete BEH[p.id];const el=petEl(p);if(el){el.classList.remove('nap');el.dataset.e=''}}
@@ -141,11 +142,16 @@ const VETFEE=800,BURY=500;let vetFor=null;
 function pay(n){const c=Math.min(S.coins,n);S.coins-=c;return c}
 function faint(p){if(vetFor||!p)return;vetFor=p;busy=true;sfx('hit');
  $('vetT').textContent=`${p.name} 昏倒了！`;$('vetFace').innerHTML=petSvg(p.sp,'sad');$('vetFace').style.filter='grayscale(.8)';
- $('vetTxt').innerHTML=`<p>${esc(p.name)} 已經連續 24 小時沒有睡覺，身體撐不住倒下了……</p><p>必須馬上送到動物醫院急救（醫療費 ${COIN(14)} ${VETFEE}）。</p>`;
+ $('vetTxt').innerHTML=`<p>${esc(p.name)} 已經連續 ${FAINT_H} 小時沒有睡覺，身體撐不住倒下了……</p><p>必須馬上送到動物醫院急救（醫療費 ${COIN(14)} ${VETFEE}）。</p>`;
  $('vetBtns').innerHTML=`<button class="save" id="vetGo">送醫急救（${VETFEE} 金幣）</button>`;$('ovVet').classList.add('on');
  $('vetGo').onclick=()=>{const paid=pay(VETFEE);save();sfx('click');$('vetTxt').innerHTML=`<p>醫生和護理師努力搶救了好久……</p><p class="small">（付了 ${paid} 金幣${paid<VETFEE?'，剩下的醫院讓你先欠著':''}）</p>`;$('vetBtns').innerHTML='';
-  setTimeout(()=>{$('vetT').textContent='很遺憾……';$('vetTxt').innerHTML=`<p>醫生輕輕搖頭：「${esc(p.name)} 太累了，已經去當小天使了。」</p><p>讓我們好好送牠最後一程，為牠準備一個安靜的小墓地（埋葬費 ${COIN(14)} ${BURY}）。</p>`;
+  setTimeout(()=>{if(Math.random()<RESCUE)return rescued(p);$('vetT').textContent='很遺憾……';$('vetTxt').innerHTML=`<p>醫生輕輕搖頭：「${esc(p.name)} 太累了，已經去當小天使了。」</p><p>讓我們好好送牠最後一程，為牠準備一個安靜的小墓地（埋葬費 ${COIN(14)} ${BURY}）。</p>`;
    $('vetBtns').innerHTML=`<button class="save" id="vetBury">埋葬 ${esc(p.name)}（${BURY} 金幣）</button>`;$('vetBury').onclick=()=>bury(p)},2600)}}
+function rescued(p){p.asleep=false;delete p.sleepStart;p.awakeSince=Date.now();p.tired=false;p.sick=true;p.joy=clamp(Math.max(p.joy,30));p.full=clamp(Math.max(p.full,40));
+ $('vetT').textContent='救回來了！';$('vetFace').innerHTML=petSvg(p.sp,'calm');$('vetFace').style.filter='';sfx('chime');
+ $('vetTxt').innerHTML=`<p>醫生笑著說：「沒事了！${esc(p.name)} 打完點滴，精神慢慢回來了。」</p><p>牠現在還有點病懨懨，回家後讓牠<b>好好睡滿 4 小時</b>就會完全恢復。以後晚上記得哄牠睡覺喔。</p>`;
+ $('vetBtns').innerHTML='<button class="save" id="vetOk">帶牠回家</button>';remember(p,'熬夜昏倒，被送去醫院救回來了');
+ $('vetOk').onclick=()=>{$('ovVet').classList.remove('on');vetFor=null;busy=false;save();render();say(`${p.name}：「謝謝你帶我去看醫生……我想睡覺了。」`)};save()}
 function bury(p){const paid=pay(BURY);S.memorial=(S.memorial||[]).concat({name:p.name,sp:p.sp,day:today(),aff:p.aff}).slice(-50);
  const i=S.pets.indexOf(p);if(i>=0){S.pets.splice(i,1);delete POS[p.id];delete BEH[p.id]}S.cur=Math.max(0,Math.min(S.cur>=i?S.cur-1:S.cur,S.pets.length-1));
  $('vetT').textContent='安息吧';$('vetFace').innerHTML='<svg viewBox="0 0 120 110"><path d="M30 100V44a30 30 0 0 1 60 0v56z" fill="#cfc8c2"/><path d="M60 52v26M48 62h24" stroke="#9a908a" stroke-width="6" stroke-linecap="round"/><g fill="#ff9fb4"><circle cx="22" cy="100" r="7"/><circle cx="98" cy="100" r="7"/></g><path d="M0 104h120" stroke="#8fd08a" stroke-width="8"/></svg>';$('vetFace').style.filter='';
@@ -173,7 +179,7 @@ function lifeTick(){if(!S.pets.length)return;const now=Date.now();
 // ---------- 提醒：現在該做什麼 ----------
 function plan(){const h=twHour(),awake=S.pets.filter(p=>!p.asleep),names=a=>a.map(p=>p.name).slice(0,2).join('、')+(a.length>2?'…':'');
  const sickP=S.pets.filter(p=>['sick','tired'].includes(petStatus(p))&&!p.asleep),worst=S.pets.filter(p=>!p.asleep&&awakeH(p)>=18);
- if(worst.length)return {lv:'danger',t:`${names(worst)} 已經 ${Math.floor(awakeH(worst[0]))} 小時沒睡！`,s:'超過 24 小時會昏倒，快讓牠睡覺'};
+ if(worst.length)return {lv:'danger',t:`${names(worst)} 已經 ${Math.floor(awakeH(worst[0]))} 小時沒睡！`,s:`超過 ${FAINT_H} 小時會昏倒，快讓牠睡覺`};
  if(h>=21||h<5){if(awake.length)return {lv:'warn',t:'晚上了，該哄寵物睡覺',s:`${names(awake)} 還醒著，熬夜隔天會有黑眼圈`};return {t:'夜深了，大家都睡了',s:'明天早上 7 點會醒來'}}
  if(sickP.length&&h>=8&&h<19)return {lv:'warn',t:`${names(sickP)} ${sickP.some(p=>petStatus(p)==='sick')?'病懨懨':'有黑眼圈'}`,s:'白天讓牠補眠滿 4 小時才會恢復'};
  if(h<10)return {t:'早安！',s:'準備早餐和清水，開始新的一天'};
