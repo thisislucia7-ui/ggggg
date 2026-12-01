@@ -70,7 +70,8 @@ function gameDraw(root,sp,done){const ROUNDS=6,DUR=9000;let r=0,score=0,right=0,
 function gameMatch(root,sp,done){const N=7,MOVES=20,TARGET=600,grp=SP[sp].grp;let g=[],moves=MOVES,score=0,sel=null,busyM=false,over=false;
  const KINDS=6,icon=k=>k<5?foodIcon(grp,k,40):STAR(40);
  root.innerHTML=`<div class="g-hud" style="max-width:440px;margin:0 auto;width:100%"><span>分數 <b id="m3S">0</b> / ${TARGET}</span><span>剩下 <b id="m3M">${MOVES}</b> 步</span></div>
- <div class="m3-combo" id="m3C"></div><div class="m3" id="m3G"></div><p class="small g-tip">點一格，再點旁邊的一格交換位置。三個以上一樣的排成一直線或橫線就會消掉，連鎖消除分數加倍！</p>`;
+ <div class="m3-combo" id="m3C"></div><div class="m3" id="m3G"></div><div style="text-align:center"><button type="button" class="ghost" id="m3H" style="min-height:36px;padding:2px 16px">💡 提示</button></div><p class="small g-tip">點一格，再點旁邊的一格交換位置。三個以上一樣的排成一直線或橫線就會消掉，連鎖消除分數加倍！停下來 5 秒會自動提示可以消的地方。</p>`;
+ if(!document.getElementById('m3hintcss'))document.head.insertAdjacentHTML('beforeend','<style id="m3hintcss">.m3 button.hint{animation:m3hint .7s ease-in-out infinite;box-shadow:0 0 0 3px #ffc94a,0 0 14px #ffc94a}@keyframes m3hint{50%{transform:scale(1.12)}}</style>');
  const $$=id=>root.querySelector('#'+id);
  const rnd=()=>Math.floor(Math.random()*KINDS);
  for(let y=0;y<N;y++){g.push([]);for(let x=0;x<N;x++){let k;do{k=rnd()}while((x>1&&g[y][x-1]===k&&g[y][x-2]===k)||(y>1&&g[y-1][x]===k&&g[y-2][x]===k));g[y].push(k)}}
@@ -78,22 +79,29 @@ function gameMatch(root,sp,done){const N=7,MOVES=20,TARGET=600,grp=SP[sp].grp;le
  function matches(){const m=new Set();for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=g[y][x];if(k<0)continue;
   if(x<N-2&&g[y][x+1]===k&&g[y][x+2]===k){let i=x;while(i<N&&g[y][i]===k)m.add(y*N+i++)}
   if(y<N-2&&g[y+1][x]===k&&g[y+2][x]===k){let j=y;while(j<N&&g[j][x]===k)m.add(j++*N+x)}}return m}
+ function findMove(){for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const [dx,dy] of [[1,0],[0,1]]){const x2=x+dx,y2=y+dy;if(x2>=N||y2>=N)continue;
+   [g[y][x],g[y2][x2]]=[g[y2][x2],g[y][x]];const ok=matches().size>0;[g[y][x],g[y2][x2]]=[g[y2][x2],g[y][x]];if(ok)return [[x,y],[x2,y2]]}return null}
+ let hintT=null;function hintOff(){clearTimeout(hintT);root.querySelectorAll('.m3 .hint').forEach(b=>b.classList.remove('hint'))}
+ function showHint(){if(over||busyM)return;let mv=findMove();if(!mv){for(let y=0;y<N;y++)for(let x=0;x<N;x++)g[y][x]=rnd();draw();$$('m3C').textContent='沒有可以消的了，重新洗牌！';return}
+  mv.forEach(([x,y])=>$$('m3G').children[y*N+x]?.classList.add('hint'))}
+ function idleHint(){hintOff();if(!over)hintT=setTimeout(showHint,5000)}
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function resolve(){let combo=0,m;while((m=matches()).size){combo++;m.forEach(i=>$$('m3G').children[i]?.classList.add('pop'));sfx('pop');
   score+=m.size*10*combo;$$('m3C').textContent=combo>1?`連鎖 ×${combo}！`:'';await wait(300);
   m.forEach(i=>{g[Math.floor(i/N)][i%N]=-1});const drop=new Set();
   for(let x=0;x<N;x++){let w=N-1;for(let y=N-1;y>=0;y--)if(g[y][x]>=0){if(w!==y){g[w][x]=g[y][x];drop.add(w*N+x)}w--}for(let y=w;y>=0;y--){g[y][x]=rnd();drop.add(y*N+x)}}
   draw(drop);await wait(280)}setTimeout(()=>{$$('m3C').textContent=''},800)}
- $$('m3G').onclick=async e=>{const b=e.target.closest('[data-x]');if(!b||busyM||over)return;const x=+b.dataset.x,y=+b.dataset.y;
+ $$('m3H').onclick=()=>{hintOff();showHint();sfx('click')};
+ $$('m3G').onclick=async e=>{const b=e.target.closest('[data-x]');if(!b||busyM||over)return;idleHint();const x=+b.dataset.x,y=+b.dataset.y;
   if(!sel){sel={x,y};b.classList.add('sel');sfx('click');return}
   const a=sel;sel=null;if(Math.abs(a.x-x)+Math.abs(a.y-y)!==1){draw();if(!(a.x===x&&a.y===y)){sel={x,y};$$('m3G').children[y*N+x].classList.add('sel')}return}
   busyM=true;[g[a.y][a.x],g[y][x]]=[g[y][x],g[a.y][a.x]];draw();
   if(!matches().size){[g[a.y][a.x],g[y][x]]=[g[y][x],g[a.y][a.x]];await wait(150);draw();[$$('m3G').children[a.y*N+a.x],$$('m3G').children[y*N+x]].forEach(c=>c&&c.classList.add('bad'));sfx('hit');busyM=false;return}
-  moves--;await resolve();draw();busyM=false;
+  moves--;await resolve();draw();busyM=false;idleHint();if(!over&&!findMove())showHint();
   if(score>=TARGET||moves<=0)end()};
  function end(){if(over)return;over=true;const win=score>=TARGET;sfx(win?'win':'lose');
   setTimeout(()=>done({win,feeds:1+Math.min(3,Math.floor(score/300)),stars:score>=TARGET?2:score>=300?1:0,msg:win?`達成目標！得到 ${score} 分`:`得到 ${score} 分，再接再厲！`}),600)}
- draw();return()=>{over=true}}
+ draw();idleHint();return()=>{over=true;clearTimeout(hintT)}}
 
 GAMES.push(
  {id:'draw',n:'你畫我猜',d:'寵物一筆一筆畫，你來猜是什麼！越早猜對分數越高。',fn:gameDraw,reward:'飼料 ×1～4、星星最多 ×2'},
