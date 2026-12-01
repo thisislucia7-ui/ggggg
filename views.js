@@ -27,7 +27,7 @@ function applyView(){document.body.dataset.view=view;document.body.classList.tog
  if(view==='play')renderGamesInline();
  renderWorldUI()}
 function setView(v){if(!VIEWS[v]||!P()&&v!=='home')return;const prev=VIEWS[view].room,next=VIEWS[v].room;view=v;$('ovMenu').classList.remove('on');sfx('click');
- if(next){viewRoom=next;goRoom(next,[P()])}else if(prev||inRoom){viewRoom=null;goHome(0)}
+ if(next){viewRoom=next;goRoom(next,S.pets.slice())}else if(prev||inRoom){viewRoom=null;goHome(0)}
  applyView();
  const t=v==='tasks'?$('tasksSec'):v==='memories'?$('memSec'):v==='play'?null:null;
  if(t)setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),120);else scrollTo({top:0,behavior:'smooth'})}
@@ -41,7 +41,7 @@ $('menuGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.d
  else{$('ovMenu').classList.remove('on');const x=MENU_EXTRA.find(m=>m[0]===b.dataset.extra);x&&x[3]()}};
 $('btnMood2').onclick=()=>{sfx('click');openMood()};
 // 換寵物時，若在餐廳或浴室，新寵物也一起過去
-$('slots').addEventListener('click',()=>{if(viewRoom)setTimeout(()=>{if(viewRoom&&P())goRoom(viewRoom,[P()])},450)},true);
+$('slots').addEventListener('click',()=>{if(viewRoom)setTimeout(()=>{if(viewRoom&&P())goRoom(viewRoom,S.pets.slice())},450)},true);
 // 遊戲室：小遊戲卡片直接放在頁面上
 function renderGamesInline(){if(!P())return;$('gamesNote').textContent=`每個遊戲每天可以玩 3 次。贏了有飼料、星星和金幣。`;
  $('gamesInline').innerHTML=GAMES.map(g=>{const l=playsLeft(g.id);return `<div class="gcard">${ART[g.id]()}<h3>${g.n}</h3><p>${g.d}</p><p class="rw">${g.reward}</p><p class="left">今天還可以玩 ${l} / 3 次</p><button class="save" data-gi="${g.id}" ${l>0?'':'disabled'}>${l>0?'開始':'明天再來'}</button></div>`}).join('')}

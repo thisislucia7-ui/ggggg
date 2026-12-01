@@ -43,6 +43,13 @@ function blob(o,e){
  if(o.pat==='curl')pat=`<g fill="${o.cc}"><circle cx="72" cy="40" r="17"/><circle cx="100" cy="30" r="19"/><circle cx="128" cy="40" r="17"/></g>`;
  if(o.pat==='speckle')pat=[[52,70],[70,52],[130,56],[150,74],[44,104],[158,110],[60,140],[146,146],[84,46],[116,44],[40,130],[164,132]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${1.6+(i%3)*.8}" fill="${pc}" opacity=".55"/>`).join('');
  if(o.pat==='tanhead')pat=`<path d="M100 30c-46 0-78 34-84 84 22 0 40 4 56 14 8-10 18-14 28-14s20 4 28 14c16-10 34-14 56-14-6-50-38-84-84-84z" fill="${pc}"/><path d="M95 34q5-4 10 0l-1 58q-4 3-8 0z" fill="${c}"/><ellipse cx="160" cy="150" rx="16" ry="12" fill="${pc}"/><path d="M34 140q10-12 26-6-4 14-20 16z" fill="${pc}"/>`;
+ if(o.pat==='husky')pat=`<path d="M100 58c-32 0-54 20-58 50 20-10 38-8 58 6 20-14 38-16 58-6-4-30-26-50-58-50z" fill="#ffffff"/><path d="M92 36q8-6 16 0l-3 40h-10z" fill="${c}"/>`;
+ if(o.pat==='blaze')pat=`<path d="M90 34q10-6 20 0l8 72H82z" fill="#ffffff"/>`;
+ if(o.pat==='fluff')pat=`<g fill="#ffffff" stroke="${o.pc||'#e6e0d8'}" stroke-width="2">${Array.from({length:13},(_,i)=>{const a=Math.PI*(1.06+i*.073);return `<circle cx="${(100+Math.cos(a)*80).toFixed(1)}" cy="${(112+Math.sin(a)*72).toFixed(1)}" r="13"/>`}).join('')}${[[24,128],[176,128],[34,152],[166,152]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12"/>`).join('')}</g>`;
+ if(o.pat==='samo'){const cx=100,cy=116,N=14,a0=Math.PI*.72,a1=Math.PI*2.28,P=(a,r)=>`${(cx+Math.cos(a)*r).toFixed(1)} ${(cy+Math.sin(a)*r*.86).toFixed(1)}`;
+  let d=`M${P(a0,80)}`;for(let i=0;i<N;i++){const t0=a0+(a1-a0)*i/N,t1=a0+(a1-a0)*(i+1)/N,tm=(t0+t1)/2;d+=`Q${P(tm,98)} ${P(t1,82)}`}
+  d+=`Q150 186 100 186Q50 186 ${P(a0,80)}Z`;
+  pat=`<path d="${d}" fill="${c}" stroke="${o.pc}" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 150q66 40 132 0" fill="none" stroke="${o.pc}" stroke-width="2" opacity=".7"/><g fill="none" stroke="${o.pc}" stroke-width="2.5" stroke-linecap="round"><path d="M70 162q6 8 12 0M94 166q6 8 12 0M118 162q6 8 12 0"/><path d="M30 112q8 4 10 14M170 112q-8 4-10 14M84 44q6-5 10 2M106 46q6-7 10-2"/></g>`}
  if(o.pat==='ruff')pat=`<g fill="${o.pc}">${Array.from({length:11},(_,i)=>{const a=Math.PI*(.12+i*.076);return `<circle cx="${100-Math.cos(a)*78}" cy="${108+Math.sin(a)*58}" r="15"/>`}).join('')}</g>`;
  let face='';
  if(o.face==='penguin')face=`<path d="M100 62c30-30 72 0 64 48-6 38-32 64-64 64s-58-26-64-64c-8-48 34-78 64-48z" fill="#fff"/>`;
@@ -140,7 +147,9 @@ const SPECIES=[
  ['frenchie','法法','法國鬥牛犬','dog','dog',blob,{c:'#d9c2a6',ear:'bat',ec:'#c9ae8e',ei:'#f0b8b0',snout:'flat'}],
  ['schnauzer','鬍子','雪納瑞','dog','dog',blob,{c:'#8e9099',ear:'floppy',ec:'#6e7079',brows:'#f4f4f6',beard:'#f4f4f6',snout:'dog',sc:'#b8bac2'}],
  ['dachshund','香腸','臘腸狗','dog','dog',blob,{c:'#a8603a',ear:'lop',ec:'#8a4a2a',face:'#c98a5e',snout:'dog',sc:'#c98a5e',tail:'#a8603a'}],
- ['husky','二哈','哈士奇','dog','dog',blob,{c:'#8c97a8',ear:'tri',ei:'#ffffff',face:'#ffffff',snout:'dog',sc:'#ffffff'}],
+ ['husky','二哈','哈士奇','dog','dog',blob,{c:'#6f7b8e',ear:'tri',ei:'#f2f4f8',pat:'husky',face:'#ffffff',snout:'dog',sc:'#ffffff',tail:'#6f7b8e'}],
+ ['samoyed','雪球','薩摩耶','dog','dog',blob,{c:'#ffffff',sh:'#ebe5dc',ear:'tri',ec:'#f3eee7',ei:'#ffc2d1',pat:'samo',pc:'#ddd3c5',snout:'dog',sc:'#fff9f2',tail:'#ffffff'}],
+ ['bordercollie','聰聰','邊境牧羊犬','dog','dog',blob,{c:'#2f2b33',sh:'#1e1b22',ear:'floppy',ec:'#2f2b33',pat:'blaze',face:'#ffffff',snout:'dog',sc:'#ffffff',tail:'#2f2b33'}],
  ['dalmatian','點點','大麥町','dog','dog',blob,{c:'#ffffff',sh:'#e6e2dc',ear:'floppy',ec:'#3a3340',pat:'spots',pc:'#3a3340',snout:'dog',sc:'#f3eee8'}],
  ['fox','火火','狐狸','dog','dog',blob,{c:'#f08a3c',ear:'fox',ei:'#ffe0c4',face:'#fff6ea',snout:'dog',sc:'#fff6ea',tail:'#f08a3c'}],
  ['huanghuang','黃黃','長長抱枕兔','small','herb',longBunny,{c:'#f7d33a'}],

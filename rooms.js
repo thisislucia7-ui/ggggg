@@ -56,20 +56,20 @@ const ROOMS={
   <g><path d="M262 40v40q0 10-10 10h-14" stroke="#9ab8cf" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M226 84h26l-4 10h-18z" fill="#bcd8ea"/><g fill="#7ac8f0">${[0,1,2,3,4].map(i=>`<circle cx="${230+i*5}" cy="${100+(i%2)*6}" r="1.6"/>`).join('')}</g></g>
   <g class="steam" fill="#fff"><ellipse cx="170" cy="170" rx="18" ry="8"/><ellipse cx="230" cy="160" rx="22" ry="9"/></g>
   <rect x="0" y="222" width="400" height="78" fill="url(#bfloor)"/>
-  <path d="M110 206q0-10 10-10h160q10 0 10 10" fill="#fdfdfd" stroke="#d7e9f3" stroke-width="3"/><ellipse cx="200" cy="208" rx="86" ry="9" fill="#bfe6ff"/>
+  <g transform="translate(40 40) scale(.8)"><path d="M110 206q0-10 10-10h160q10 0 10 10" fill="#fdfdfd" stroke="#d7e9f3" stroke-width="3"/><ellipse cx="200" cy="208" rx="86" ry="9" fill="#bfe6ff"/></g>
   <rect x="56" y="262" width="60" height="26" rx="12" fill="#ffd0dc"/><path d="M62 275h48" stroke="#fff" stroke-width="3" stroke-dasharray="4 5"/>
   <g transform="translate(338 214)"><rect x="4" y="26" width="26" height="22" rx="5" fill="#e98a5a"/><path d="M17 26c-10-6-12-20-4-24 2 10 6 14 4 24zm0 0c10-8 14-16 10-24-6 8-8 14-10 24z" fill="#5fb08a"/></g>
   ${DIM}`,
-  front:()=>`<path d="M104 208h192q6 0 5 8l-8 44q-4 18-24 18H131q-20 0-24-18l-8-44q-1-8 5-8z" fill="#ffffff" stroke="#d7e9f3" stroke-width="3"/><path d="M114 226h172" stroke="#e6f3fa" stroke-width="4"/>
+  front:()=>`<g transform="translate(40 40) scale(.8)"><path d="M104 208h192q6 0 5 8l-8 44q-4 18-24 18H131q-20 0-24-18l-8-44q-1-8 5-8z" fill="#ffffff" stroke="#d7e9f3" stroke-width="3"/><path d="M114 226h172" stroke="#e6f3fa" stroke-width="4"/>
   <rect x="128" y="276" width="10" height="12" rx="3" fill="#ffc94a"/><rect x="262" y="276" width="10" height="12" rx="3" fill="#ffc94a"/>
   <g class="bub" fill="#ffffff" stroke="#d7eef9" stroke-width="1.5">${[[112,208,10],[132,205,11],[156,207,9],[184,204,10],[212,207,9],[240,204,11],[266,207,9],[288,208,9],[146,200,6],[226,199,7],[198,198,5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
-  <g transform="translate(262 176)"><g class="duck"><ellipse cx="14" cy="20" rx="14" ry="9" fill="#ffd23f"/><circle cx="20" cy="9" r="8" fill="#ffd23f"/><path d="M27 9l7 2-7 3z" fill="#f59e2a"/><circle cx="22" cy="7" r="1.6" fill="#2e2320"/></g></g>`}};
+  <g transform="translate(262 176)"><g class="duck"><ellipse cx="14" cy="20" rx="14" ry="9" fill="#ffd23f"/><circle cx="20" cy="9" r="8" fill="#ffd23f"/><path d="M27 9l7 2-7 3z" fill="#f59e2a"/><circle cx="22" cy="7" r="1.6" fill="#2e2320"/></g></g></g>`}};
 let inRoom=null,roomT=null,viewRoom=null;
 function goRoom(kind,pets){const R=ROOMS[kind],st=$('stage');clearTimeout(roomT);inRoom=kind;
  add('roomfade','',820);sfx('swoosh');
  setTimeout(()=>{st.dataset.room=kind;$('scene').innerHTML=R.scene();$('frontL').innerHTML=R.front();
   const ids=new Set(pets.map(p=>p.id));S.pets.forEach(p=>wOf(p)?.classList.toggle('away',!ids.has(p.id)));
-  const n=pets.length;pets.forEach((p,i)=>{POS[p.id]=kind==='bath'?{x:n===1?46:30+i*(32/Math.max(1,n-1)),y:27}:{x:n===1?44:14+i*(54/Math.max(1,n-1)),y:8};const w=wOf(p);if(w){w.classList.add('come');place(w,POS[p.id]);setTimeout(()=>w.classList.remove('come'),650)}});
+  const n=pets.length;pets.forEach((p,i)=>{POS[p.id]=kind==='bath'?{x:n===1?40:16+i*(36/Math.max(1,n-1)),y:12+(i%2)*4}:{x:n===1?38:10+i*(42/Math.max(1,n-1)),y:6+(i%2)*5};const w=wOf(p);if(w){w.classList.add('come');place(w,POS[p.id]);setTimeout(()=>w.classList.remove('come'),650)}});
   st.querySelector('.roomtag')?.remove();st.insertAdjacentHTML('beforeend',`<div class="roomtag">${R.ic}${R.n}</div>`);posBubble()},400)}
 function goHome(delay){clearTimeout(roomT);roomT=setTimeout(()=>{if(!inRoom||viewRoom)return;add('roomfade','',820);
  setTimeout(()=>{inRoom=null;const st=$('stage');delete st.dataset.room;$('frontL').innerHTML='';st.querySelector('.roomtag')?.remove();
@@ -78,9 +78,9 @@ function goHome(delay){clearTimeout(roomT);roomT=setTimeout(()=>{if(!inRoom||vie
 const _feed=feed;feed=function(){const p=P();if(busy||!p)return;if(viewRoom==='dining')return _feed();
  if(p.full>=95||(S.food>0&&!S.inv[S.food-1]))return _feed();
  busy=true;goRoom('dining',[p]);setTimeout(()=>{busy=false;_feed();goHome(2500)},480)};
-const _care=care;care=function(id){const p=P();if(id!=='bath'||busy||!p)return _care(id);if(viewRoom==='bath'){_care(id);setTimeout(()=>{POS[p.id]={x:50,y:27};const w=wOf(p);w&&place(w,POS[p.id]);posBubble()},60);return}
+const _care=care;care=function(id){const p=P();if(id!=='bath'||busy||!p)return _care(id);if(viewRoom==='bath'){_care(id);setTimeout(()=>{POS[p.id]={x:50,y:15};const w=wOf(p);w&&place(w,POS[p.id]);posBubble()},60);return}
  if((daily().c.c_bath||0)>=2)return _care(id);
- busy=true;goRoom('bath',[p]);setTimeout(()=>{busy=false;_care(id);POS[p.id]={x:50,y:27};const w=wOf(p);w&&place(w,POS[p.id]);posBubble();goHome(2700)},480)};
+ busy=true;goRoom('bath',[p]);setTimeout(()=>{busy=false;_care(id);POS[p.id]={x:50,y:15};const w=wOf(p);w&&place(w,POS[p.id]);posBubble();goHome(2700)},480)};
 const _feedAll=feedAll;feedAll=function(){if(busy||fight||S.pets.length<2)return;if(viewRoom==='dining'){goRoom('dining',S.pets);setTimeout(()=>_feedAll(),480);return}const eaters=S.pets.filter(p=>p.full<95);if(!eaters.length)return _feedAll();
  busy=true;goRoom('dining',S.pets);setTimeout(()=>{busy=false;_feedAll();goHome(2900)},480)};
 const _bathAll=bathAll;bathAll=function(){if(busy||fight||S.pets.length<2)return;if(viewRoom==='bath'){goRoom('bath',S.pets);setTimeout(()=>_bathAll(),480);return}if((daily().c.c_bath||0)>=2)return _bathAll();
