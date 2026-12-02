@@ -97,24 +97,25 @@ function warmth(p){return Object.entries(p.wear||{}).reduce((a,[sl,id])=>a+(CLOT
 const feels=p=>indoorT()+warmth(p);
 
 // ---------- 睡眠與健康 ----------
-// awakeSince：最後一次睡飽的時間。熬夜（凌晨 2 點還醒著）→ 黑眼圈＋脾氣差；連續清醒 20 小時或補眠不滿 4 小時 → 病懨懨；連續 30 小時 → 昏倒（送醫急救 95% 會救回來）
+// awakeSince：最後一次睡飽的時間。熬夜（凌晨 2 點還醒著）→ 黑眼圈＋脾氣差；連續清醒 20 小時或補眠不滿 5 小時 → 病懨懨；連續 30 小時 → 昏倒（送醫急救 95% 會救回來）
 S.pets.forEach(p=>{if(!p.awakeSince)p.awakeSince=Date.now()});
 const FAINT_H=30,RESCUE=.95;
 const awakeH=p=>p.asleep?0:(Date.now()-(p.awakeSince||Date.now()))/HOUR;
 function petStatus(p){if(p.asleep)return 'sleep';const h=awakeH(p);if(h>=FAINT_H)return 'dying';if(p.sick||h>=20)return 'sick';if(p.tired||h>=18)return 'tired';return 'ok'}
-function wakeAtOf(p){const st=p.sleepStart,h=twHourOf(st);if(h>=8&&h<19)return st+4*HOUR;const n7=nextAt(7,st);return n7-st>=4*HOUR?Math.min(n7,st+9*HOUR):st+4*HOUR}
+const SLEEP_H=8,REST_H=5; // 一覺睡 8 小時，睡滿 5 小時就算睡飽
+function wakeAtOf(p){return p.sleepStart+SLEEP_H*HOUR}
 function doWake(p,at,early){const slept=(at-p.sleepStart)/HOUR;p.asleep=false;delete p.sleepStart;
  if(BEH[p.id]?.act==='nap'){delete BEH[p.id];const el=petEl(p);if(el){el.classList.remove('nap');el.dataset.e=''}}
- if(slept>=4){p.awakeSince=at;p.tired=false;p.sick=false;return 'rested'}
+ if(slept>=REST_H){p.awakeSince=at;p.tired=false;p.sick=false;return 'rested'}
  if(slept>=1){const was=p.tired||p.sick;p.awakeSince=at;if(was){p.sick=true;p.tired=false;return 'sick'}return 'nap'}
  return 'short'}
 function sleepPet(p){if(!p||p.asleep)return;if(petStatus(p)==='dying')return faint(p);p.asleep=true;p.sleepStart=Date.now();
  BEH[p.id]={act:'nap',until:Date.now()+864e5};const el=petEl(p);if(el){el.innerHTML=petSvg(p.sp,'happy');el.dataset.e='nap';el.classList.add('nap')}
  sfx('lullaby');const tw=twHour(),day=tw>=8&&tw<19;
- say(day?`${p.name}躺下來補眠了……${p.tired||p.sick?'要讓牠睡滿 4 小時才會恢復精神喔！':'午睡一下下～'}`:`晚安，${p.name}。明天早上 7 點牠會自己醒來。`);
+ say(day?`${p.name}躺下來補眠了……${p.tired||p.sick?'要讓牠睡滿 5 小時才會恢復精神喔！':'午睡一下下～'}`:`晚安，${p.name}。睡 8 小時後牠會自己醒來。`);
  toast(`${p.name} 睡著了（會在 ${new Intl.DateTimeFormat('zh-TW',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(wakeAtOf(p)))} 左右醒來）`);save();render()}
 function wakePet(p){if(!p||!p.asleep)return;const slept=(Date.now()-p.sleepStart)/HOUR;
- if(slept<4&&!confirm(`${p.name} 才睡了 ${slept<1?Math.round(slept*60)+' 分鐘':slept.toFixed(1)+' 小時'}。\n沒睡滿 4 小時就叫醒，${p.tired||p.sick?'牠會病懨懨的':'牠可能會沒精神'}。確定要叫醒嗎？`))return;
+ if(slept<REST_H&&!confirm(`${p.name} 才睡了 ${slept<1?Math.round(slept*60)+' 分鐘':slept.toFixed(1)+' 小時'}。\n沒睡滿 5 小時就叫醒，${p.tired||p.sick?'牠會病懨懨的':'牠可能會沒精神'}。確定要叫醒嗎？`))return;
  const r=doWake(p,Date.now(),1);say(r==='rested'?`${p.name}：「睡飽飽了！精神超好～」`:r==='sick'?`${p.name}：「頭好暈……全身沒力氣……」（病懨懨）`:`${p.name}：「嗯……再讓我睡一下嘛……」`);
  if(r!=='rested')emote(p,'dots',2000);save();render()}
 // 點到睡著的寵物：不會被吵醒，只會提醒
@@ -149,7 +150,7 @@ function faint(p){if(vetFor||!p)return;vetFor=p;busy=true;sfx('hit');
    $('vetBtns').innerHTML=`<button class="save" id="vetBury">埋葬 ${esc(p.name)}（${BURY} 金幣）</button>`;$('vetBury').onclick=()=>bury(p)},2600)}}
 function rescued(p){p.asleep=false;delete p.sleepStart;p.awakeSince=Date.now();p.tired=false;p.sick=true;p.joy=clamp(Math.max(p.joy,30));p.full=clamp(Math.max(p.full,40));
  $('vetT').textContent='救回來了！';$('vetFace').innerHTML=petSvg(p.sp,'calm');$('vetFace').style.filter='';sfx('chime');
- $('vetTxt').innerHTML=`<p>醫生笑著說：「沒事了！${esc(p.name)} 打完點滴，精神慢慢回來了。」</p><p>牠現在還有點病懨懨，回家後讓牠<b>好好睡滿 4 小時</b>就會完全恢復。以後晚上記得哄牠睡覺喔。</p>`;
+ $('vetTxt').innerHTML=`<p>醫生笑著說：「沒事了！${esc(p.name)} 打完點滴，精神慢慢回來了。」</p><p>牠現在還有點病懨懨，回家後讓牠<b>好好睡滿 5 小時</b>就會完全恢復。以後晚上記得哄牠睡覺喔。</p>`;
  $('vetBtns').innerHTML='<button class="save" id="vetOk">帶牠回家</button>';remember(p,'熬夜昏倒，被送去醫院救回來了');
  $('vetOk').onclick=()=>{$('ovVet').classList.remove('on');vetFor=null;busy=false;save();render();say(`${p.name}：「謝謝你帶我去看醫生……我想睡覺了。」`)};save()}
 function bury(p){const paid=pay(BURY);S.memorial=(S.memorial||[]).concat({name:p.name,sp:p.sp,day:today(),aff:p.aff}).slice(-50);
@@ -180,8 +181,8 @@ function lifeTick(){if(!S.pets.length)return;const now=Date.now();
 function plan(){const h=twHour(),awake=S.pets.filter(p=>!p.asleep),names=a=>a.map(p=>p.name).slice(0,2).join('、')+(a.length>2?'…':'');
  const sickP=S.pets.filter(p=>['sick','tired'].includes(petStatus(p))&&!p.asleep),worst=S.pets.filter(p=>!p.asleep&&awakeH(p)>=18);
  if(worst.length)return {lv:'danger',t:`${names(worst)} 已經 ${Math.floor(awakeH(worst[0]))} 小時沒睡！`,s:`超過 ${FAINT_H} 小時會昏倒，快讓牠睡覺`};
- if(h>=21||h<5){if(awake.length)return {lv:'warn',t:'晚上了，該哄寵物睡覺',s:`${names(awake)} 還醒著，熬夜隔天會有黑眼圈`};return {t:'夜深了，大家都睡了',s:'明天早上 7 點會醒來'}}
- if(sickP.length&&h>=8&&h<19)return {lv:'warn',t:`${names(sickP)} ${sickP.some(p=>petStatus(p)==='sick')?'病懨懨':'有黑眼圈'}`,s:'白天讓牠補眠滿 4 小時才會恢復'};
+ if(h>=21||h<5){if(awake.length)return {lv:'warn',t:'晚上了，該哄寵物睡覺',s:`${names(awake)} 還醒著，熬夜隔天會有黑眼圈`};return {t:'夜深了，大家都睡了',s:'睡滿 8 小時會自己醒來'}}
+ if(sickP.length&&h>=8&&h<19)return {lv:'warn',t:`${names(sickP)} ${sickP.some(p=>petStatus(p)==='sick')?'病懨懨':'有黑眼圈'}`,s:'白天讓牠補眠滿 5 小時才會恢復'};
  if(h<10)return {t:'早安！',s:'準備早餐和清水，開始新的一天'};
  if(h<14)return {t:'午餐時間',s:'餵飯、陪牠玩一下'};
  if(h<18)return {t:'午後時光',s:'洗澎澎、梳梳毛、玩小遊戲'};
@@ -245,7 +246,7 @@ function openWear(pid){const p=S.pets.find(q=>q.id===(pid||wearPid))||P();if(!p)
  $('ovWear').classList.add('on')}
 // 寵物資料卡：加上睡覺狀態、叫醒／哄睡、衣櫃
 if(typeof openPetCard==='function'){const _opc=openPetCard;openPetCard=function(pid){_opc(pid);const p=S.pets.find(q=>q.id===pid)||P();if(!p)return;const st=petStatus(p),row=$('pcBody').querySelector('.row');if(!row)return;
-  const h=awakeH(p),info={sleep:`睡覺中（已睡 ${((Date.now()-p.sleepStart)/HOUR).toFixed(1)} 小時）`,ok:`精神很好（醒著 ${h.toFixed(1)} 小時）`,tired:'黑眼圈・脾氣差：白天讓牠睡滿 4 小時',sick:'病懨懨：要睡滿 4 小時才會好',dying:'快撐不住了！'}[st];
+  const h=awakeH(p),info={sleep:`睡覺中（已睡 ${((Date.now()-p.sleepStart)/HOUR).toFixed(1)} 小時）`,ok:`精神很好（醒著 ${h.toFixed(1)} 小時）`,tired:'黑眼圈・脾氣差：白天讓牠睡滿 5 小時',sick:'病懨懨：要睡滿 5 小時才會好',dying:'快撐不住了！'}[st];
   row.insertAdjacentHTML('beforebegin',`<p class="small" style="margin:6px 0">${info}・體感 ${feels(p)}°</p>`);
   row.insertAdjacentHTML('afterbegin',`<button class="ghost" id="pcSleep">${p.asleep?'叫醒牠':'哄牠睡覺'}</button><button class="ghost" id="pcWear">衣櫃</button>`);
   $('pcSleep').onclick=()=>{$('ovPetCard').classList.remove('on');p.asleep?wakePet(p):sleepPet(p)};$('pcWear').onclick=()=>{$('ovPetCard').classList.remove('on');openWear(p.id)}}}
